@@ -1,5 +1,8 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:krezium/data/db/database.dart';
 import 'package:krezium/data/finance_categories_catalog.dart';
 import 'package:krezium/data/finanzas_filtros.dart';
 import 'package:krezium/data/models/finance_models.dart';
@@ -11,6 +14,7 @@ import 'package:krezium/screens/finanzas/nueva_transaccion_sheet.dart';
 import 'package:krezium/theme/app_theme.dart';
 import 'package:krezium/utils/credit_display_utils.dart';
 import 'package:krezium/widgets/krezium_section_card.dart';
+import 'package:uuid/uuid.dart';
 
 // ─── Public screen ────────────────────────────────────────────────────────────
 class FinanzasLibroTransaccionesScreen extends ConsumerStatefulWidget {
@@ -70,6 +74,16 @@ String? _horaMostrada(FinanceTransaction tx, String periodo) {
 class _FinanzasLibroTransaccionesScreenState
     extends ConsumerState<FinanzasLibroTransaccionesScreen> {
   late FinanceAccount _libroActual;
+
+  // Ocultamiento optimista tras un swipe-to-delete: `finanzasLibroTxProvider`
+  // es un FutureProvider, así que invalidarlo tras el DELETE no quita la fila
+  // de inmediato — recién en el próximo frame, cuando termine de recargar.
+  // Mientras tanto Flutter ya marcó ese Dismissible como "dismissed" pero lo
+  // sigue viendo en el árbol con la misma key, y lanza "A dismissed
+  // Dismissible widget is still part of the tree". Filtrar acá por id (antes
+  // de siquiera esperar el DELETE) saca la fila del árbol en el mismo frame
+  // en que se dispara onDismissed.
+  final Set<String> _idsOcultosOptimista = {};
 
   @override
   void initState() {
@@ -213,9 +227,59 @@ class _FinanzasLibroTransaccionesScreenState
         libroId: _libroActual.id,
         onPlantillaSeleccionada: (template) {
           Navigator.pop(ctx);
-          showNuevaTransaccionSheet(context, libroId: _libroActual.id, template: template);
+          _aplicarPlantilla(template);
         },
       ),
+    );
+  }
+
+  // Tocar una plantilla agrega el registro tal cual quedó configurado al
+  // crearla — a pedido explícito: una plantilla no es un formulario
+  // prerrellenado para revisar, es un registro predeterminado que se aplica
+  // solo. Lo único que nunca viene de la plantilla es fecha/hora: siempre
+  // "ahora", porque eso es justo lo que cambia cada vez que se usa.
+  // Una plantilla sin monto guardado (campo opcional en
+  // editar_plantilla_sheet.dart) no alcanza para completar un registro solo
+  // — para esa, igual que antes, se abre el formulario prerrellenado.
+  Future<void> _aplicarPlantilla(FinanceTemplate template) async {
+    final monto = template.monto;
+    if (monto == null) {
+      showNuevaTransaccionSheet(context, libroId: _libroActual.id, template: template);
+      return;
+    }
+
+    final db = ref.read(databaseProvider);
+    final ahora = DateTime.now();
+    final cuentaId = template.libroId ?? _libroActual.id;
+    final fechaStr =
+        '${ahora.year}-${ahora.month.toString().padLeft(2, '0')}-${ahora.day.toString().padLeft(2, '0')}';
+    final horaStr =
+        '${ahora.hour.toString().padLeft(2, '0')}:${ahora.minute.toString().padLeft(2, '0')}';
+
+    await db.upsertFinanceTransaction(FinanceTransactionsCompanion(
+      id: Value(const Uuid().v4()),
+      accountId: Value(cuentaId),
+      categoryId: Value(template.categoryId),
+      tipo: Value(template.tipo),
+      monto: Value(monto),
+      fecha: Value(fechaStr),
+      hora: Value(horaStr),
+      nota: Value(template.nota ?? ''),
+      personaSitio: Value(template.personaSitio),
+    ));
+
+    // Mismas invalidaciones que nueva_transaccion_sheet.dart tras guardar —
+    // FutureProvider no reacciona solo a un INSERT.
+    ref.invalidate(finanzasLibroTxProvider(cuentaId));
+    ref.invalidate(financeAccountBalanceProvider(cuentaId));
+    ref.invalidate(financeTransactionsProvider('${ahora.year}-${ahora.month.toString().padLeft(2, '0')}'));
+    ref.invalidate(financeTransactionsProvider(null));
+    ref.invalidate(allFinanceAccountBalancesProvider);
+
+    await HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('"${template.nombre}" agregado')),
     );
   }
 
@@ -275,29 +339,41 @@ class _FinanzasLibroTransaccionesScreenState
   }
 
   Future<void> _eliminar(FinanceTransaction tx) async {
-    final db = ref.read(databaseProvider);
-    await db.deleteFinanceTransaction(tx.id);
-    // La transacción pudo afectar tanto a su registro de origen como, si
-    // era una transferencia, al de destino — ambos saldos deben refrescarse.
-    final cuentasTocadas = <String>{
-      tx.accountId,
-      if (tx.transferToAccountId != null) tx.transferToAccountId!,
-    };
-    for (final cuentaId in cuentasTocadas) {
-      ref.invalidate(finanzasLibroTxProvider(cuentaId));
-      ref.invalidate(financeAccountBalanceProvider(cuentaId));
-    }
-    // financeTransactionsProvider (por mes, global entre registros) y
-    // allFinanceAccountBalancesProvider alimentan Presupuestos,
-    // Estadísticas y el encabezado de Registros — sin esto quedaban con
-    // el gasto/saldo de antes de borrar hasta reiniciar la app.
-    ref.invalidate(financeTransactionsProvider(tx.fecha.substring(0, 7)));
-    ref.invalidate(financeTransactionsProvider(null));
-    ref.invalidate(allFinanceAccountBalancesProvider);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Transacción eliminada')),
-      );
+    // Ocultar de inmediato (mismo frame que onDismissed) — ver comentario en
+    // `_idsOcultosOptimista`. Si el DELETE falla, se revierte abajo.
+    setState(() => _idsOcultosOptimista.add(tx.id));
+    try {
+      final db = ref.read(databaseProvider);
+      await db.deleteFinanceTransaction(tx.id);
+      // La transacción pudo afectar tanto a su registro de origen como, si
+      // era una transferencia, al de destino — ambos saldos deben refrescarse.
+      final cuentasTocadas = <String>{
+        tx.accountId,
+        if (tx.transferToAccountId != null) tx.transferToAccountId!,
+      };
+      for (final cuentaId in cuentasTocadas) {
+        ref.invalidate(finanzasLibroTxProvider(cuentaId));
+        ref.invalidate(financeAccountBalanceProvider(cuentaId));
+      }
+      // financeTransactionsProvider (por mes, global entre registros) y
+      // allFinanceAccountBalancesProvider alimentan Presupuestos,
+      // Estadísticas y el encabezado de Registros — sin esto quedaban con
+      // el gasto/saldo de antes de borrar hasta reiniciar la app.
+      ref.invalidate(financeTransactionsProvider(tx.fecha.substring(0, 7)));
+      ref.invalidate(financeTransactionsProvider(null));
+      ref.invalidate(allFinanceAccountBalancesProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Transacción eliminada')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _idsOcultosOptimista.remove(tx.id));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo eliminar: $e')),
+        );
+      }
     }
   }
 
@@ -316,7 +392,10 @@ class _FinanzasLibroTransaccionesScreenState
       body: asyncTx.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
-        data: (txs) {
+        data: (txsCompletos) {
+          final txs = _idsOcultosOptimista.isEmpty
+              ? txsCompletos
+              : txsCompletos.where((t) => !_idsOcultosOptimista.contains(t.id)).toList();
           final grupos = _agrupar(txs, filtros.periodo, filtros.ascending);
           final tot = _totales(txs);
           final balanceAsync = ref.watch(financeAccountBalanceProvider(_libroActual.id));
@@ -561,6 +640,13 @@ class _FinanzasLibroTransaccionesScreenState
               );
             }
           }
+
+          // Espacio al final de la lista para que el último registro no
+          // quede tapado por los dos FAB (plantillas + nueva transacción) —
+          // sin esto, el usuario no podía "arrastrar hacia arriba" más allá
+          // de lo que el contenido ya ocupaba, porque el scroll termina
+          // donde termina el contenido real, no donde terminan los FAB.
+          slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 160)));
 
           return RefreshIndicator(
             onRefresh: () async {

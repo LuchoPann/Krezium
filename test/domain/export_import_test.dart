@@ -117,8 +117,8 @@ void main() {
       expect(imported.credits, hasLength(1));
     });
 
-    test('kBackupFormatVersion is 5', () {
-      expect(kBackupFormatVersion, 5);
+    test('kBackupFormatVersion is 6', () {
+      expect(kBackupFormatVersion, 6);
     });
 
     test('imports a v4 backup (field name "closedStatements", no '

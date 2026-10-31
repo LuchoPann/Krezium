@@ -29,6 +29,22 @@ enum ChangeType { nuevo, mejora, correccion }
 
 const List<VersionEntry> changelog = [
   VersionEntry(
+    version: '2.7.0',
+    date: 'Octubre 2026',
+    changes: [
+      ChangeItem(ChangeType.nuevo,
+          'Plantillas: ahora se crean con los mismos datos que un registro (tipo, monto, categoría, nota) y, al usarlas, el registro se agrega al toque con la fecha y hora actuales — ya no hay que revisar ni confirmar un formulario cada vez.'),
+      ChangeItem(ChangeType.nuevo,
+          'El respaldo de datos ahora incluye todo el módulo Finanzas (cuentas, transacciones, categorías propias, presupuestos, metas y plantillas) — antes solo respaldaba Créditos y Cupo Comercial.'),
+      ChangeItem(ChangeType.correccion,
+          'Crear una subcategoría dentro de una categoría predeterminada (ej. Alimentación) ya no se queda cargando para siempre sin guardar.'),
+      ChangeItem(ChangeType.correccion,
+          'Eliminar una transacción deslizándola ya no puede disparar un error de la interfaz.'),
+      ChangeItem(ChangeType.correccion,
+          'La lista de un registro ya no queda tapada por los botones de "nuevo registro" y "plantilla" al llegar al final.'),
+    ],
+  ),
+  VersionEntry(
     version: '2.6.0',
     date: 'Octubre 2026',
     changes: [

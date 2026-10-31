@@ -255,7 +255,8 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> {
     try {
       final credits = ref.read(creditsProvider).value ?? [];
       final quotas = ref.read(commercialQuotasProvider).value ?? [];
-      final json = await exportStateToJson(credits, quotas);
+      final financeData = await ref.read(databaseProvider).exportFinanceBackup();
+      final json = await exportStateToJson(credits, quotas, financeData);
       final mode = prefs.getString('backup_mode') ?? 'overwrite';
       final file = await BackupService.saveBackup(json, newFile: mode == 'new_file');
       if (file != null) {

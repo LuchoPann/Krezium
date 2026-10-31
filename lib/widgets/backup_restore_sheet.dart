@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../data/models/credit.dart';
 import '../providers/backup_detector_provider.dart';
 import '../providers/credits_provider.dart';
+import '../providers/database_provider.dart';
+import '../providers/finance_provider.dart';
 import '../services/backup_detector_service.dart';
 import '../theme/app_theme.dart';
 
@@ -72,6 +74,18 @@ class _BackupRestoreSheetState extends ConsumerState<_BackupRestoreSheet> {
             imported.credits,
             newQuotas: imported.quotas,
           );
+      // `imported.finance` es null en un backup v5 o anterior — ver nota en
+      // restoreFinanceBackup.
+      await ref.read(databaseProvider).restoreFinanceBackup(imported.finance);
+      ref.invalidate(financeAccountsProvider);
+      ref.invalidate(allFinanceCategoriesProvider);
+      ref.invalidate(financeTransactionsProvider);
+      ref.invalidate(financePlacesProvider);
+      ref.invalidate(financeTemplatesByTipoProvider);
+      ref.invalidate(allFinanceReservationsProvider);
+      ref.invalidate(allFinanceAccountBalancesProvider);
+      ref.invalidate(financeAccountBalanceProvider);
+      ref.invalidate(finanzasLibroTxProvider);
       if (mounted) {
         ref.invalidate(backupDetectorProvider);
         Navigator.of(context).pop();

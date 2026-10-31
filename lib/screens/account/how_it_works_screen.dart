@@ -152,6 +152,14 @@ class _HowItWorksScreenState extends State<HowItWorksScreen> {
             '• Toca cualquier crédito para ver su detalle completo: cronograma, '
             'movimientos, simulador y opciones de edición.',
           ),
+          const _SubSection(title: 'Estadísticas avanzadas y herramientas de ataque'),
+          const _Body(
+            '• Proyección de deuda a 6 meses mes a mes y cuándo termina cada crédito.\n'
+            '• Distribución de deuda por entidad financiera.\n'
+            '• Plan de ataque a la deuda: simulación y comparación en tiempo real entre '
+            'estrategias Avalanche y Snowball con recomendación inteligente basada en tus tasas.\n'
+            '• Metas de pago acelerado y desglose de gastos mensuales en cuotas.',
+          ),
           const _SubSection(title: 'Cuenta'),
           const _Body(
             '• Foto y nombre de perfil editables.\n'

@@ -1138,6 +1138,12 @@ class AppDatabase extends _$AppDatabase {
 
   // --- Finance Budgets ---
 
+  /// Todos los presupuestos de todos los meses — usado por el respaldo
+  /// (`exportFinanceBackup`), que necesita el historial completo y no solo
+  /// el de un (anio, mes) puntual.
+  Future<List<FinanceBudgetRow>> getAllFinanceBudgets() =>
+      select(financeBudgets).get();
+
   Future<List<FinanceBudgetRow>> getFinanceBudgets(int anio, int mes) =>
       (select(financeBudgets)
             ..where((t) => t.anio.equals(anio) & t.mes.equals(mes)))
@@ -1239,6 +1245,220 @@ class AppDatabase extends _$AppDatabase {
             ..where((t) => t.goalId.equals(goalId))
             ..orderBy([(t) => OrderingTerm.desc(t.fecha)]))
           .get();
+
+  /// Todo el historial de aportes/retiros de TODAS las metas — usado por el
+  /// respaldo, que no puede pedirlo meta por meta (no conoce los ids antes
+  /// de leer `getAllFinanceReservations`, y sería una query por meta).
+  Future<List<FinanceGoalMovementRow>> getAllFinanceGoalMovements() =>
+      select(financeGoalMovements).get();
+
+  // --- Respaldo del módulo Finanzas ----------------------------------------
+  // El respaldo histórico (export_import.dart) solo cubría Créditos y Cupo
+  // Comercial — Finanzas (cuentas, categorías, transacciones, presupuestos,
+  // metas, plantillas, lugares) nunca se incluía, así que restaurar un
+  // backup en otro dispositivo perdía todo lo registrado ahí. Acá se arma/
+  // restaura ese bloque completo como mapas planos (no a través de
+  // FinanceAccount/FinanceCategory/... porque esos modelos son para la UI,
+  // no todos cubren cada columna — ej. FinanceBudget.toJson no tiene
+  // autoRepetir) para no perder ningún dato en el viaje.
+  Future<Map<String, dynamic>> exportFinanceBackup() async {
+    final accounts = await getFinanceAccounts(incluirArchivadas: true);
+    final categories = await getFinanceCategories();
+    final transactions = await getFinanceTransactions();
+    final places = await getFinancePlaces();
+    final templates = await getFinanceTemplates();
+    final budgets = await getAllFinanceBudgets();
+    final reservations = await getAllFinanceReservations();
+    final goalMovements = await getAllFinanceGoalMovements();
+
+    return {
+      'accounts': accounts.map((r) => FinanceAccount.fromRow(r).toJson()).toList(),
+      'categories': categories.map((r) => FinanceCategory.fromRow(r).toJson()).toList(),
+      'transactions': transactions.map((r) => FinanceTransaction.fromRow(r).toJson()).toList(),
+      'places': places.map((r) => FinancePlace.fromRow(r).toJson()).toList(),
+      'templates': templates.map((r) => FinanceTemplate.fromRow(r).toJson()).toList(),
+      'budgets': budgets.map((r) => {
+            'categoryId': r.categoryId,
+            'anio': r.anio,
+            'mes': r.mes,
+            'montoLimite': r.montoLimite,
+            'autoRepetir': r.autoRepetir,
+          }).toList(),
+      'reservations': reservations.map((r) => {
+            'id': r.id,
+            'accountId': r.accountId,
+            'nombre': r.nombre,
+            'monto': r.monto,
+            'creadaEn': r.creadaEn,
+            'montoObjetivo': r.montoObjetivo,
+            'fechaLimite': r.fechaLimite,
+            'estado': r.estado,
+            'modalidad': r.modalidad,
+          }).toList(),
+      'goalMovements': goalMovements.map((r) => {
+            'id': r.id,
+            'goalId': r.goalId,
+            'tipo': r.tipo,
+            'monto': r.monto,
+            'fecha': r.fecha,
+            'saldoResultante': r.saldoResultante,
+          }).toList(),
+    };
+  }
+
+  /// Reemplaza TODO el contenido de Finanzas por lo que trae [data] (mismo
+  /// mapa que arma `exportFinanceBackup`) — mismo criterio "reemplazar todo"
+  /// que ya usa el import de Créditos, no un merge. `data == null` significa
+  /// un backup viejo sin bloque de Finanzas: no se toca nada (nunca se borra
+  /// Finanzas por restaurar un backup que jamás la incluyó).
+  ///
+  /// Orden de inserción pensado para las FK reales de este esquema:
+  /// `FinanceCategories.parentId` se auto-referencia (se inserta en dos
+  /// pasadas: primero todas sin padre, después se actualiza el padre, para
+  /// no depender del orden en que vengan en el JSON); `FinanceTransactions`
+  /// y `FinanceGoalMovements` dependen de `FinanceReservations.id` (vía
+  /// `goalId`), así que las metas se insertan antes que ambas.
+  Future<void> restoreFinanceBackup(Map<String, dynamic>? data) async {
+    if (data == null) return;
+    final accounts = (data['accounts'] as List? ?? const [])
+        .map((e) => FinanceAccount.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final categories = (data['categories'] as List? ?? const [])
+        .map((e) => FinanceCategory.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final transactions = (data['transactions'] as List? ?? const [])
+        .map((e) => FinanceTransaction.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final places = (data['places'] as List? ?? const [])
+        .map((e) => FinancePlace.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final templates = (data['templates'] as List? ?? const [])
+        .map((e) => FinanceTemplate.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final budgets = (data['budgets'] as List? ?? const []).cast<Map<String, dynamic>>();
+    final reservations = (data['reservations'] as List? ?? const []).cast<Map<String, dynamic>>();
+    final goalMovements = (data['goalMovements'] as List? ?? const []).cast<Map<String, dynamic>>();
+
+    await transaction(() async {
+      // Orden de borrado: inverso al de inserción (dependientes primero).
+      await delete(financeGoalMovements).go();
+      await delete(financeTransactions).go();
+      await delete(financeReservations).go();
+      await delete(financeBudgets).go();
+      await delete(financeTemplates).go();
+      await delete(financePlaces).go();
+      await delete(financeCategories).go();
+      await delete(financeAccounts).go();
+
+      for (final a in accounts) {
+        await into(financeAccounts).insert(FinanceAccountsCompanion.insert(
+          id: a.id,
+          nombre: a.nombre,
+          tipo: a.tipo,
+          icono: a.icono,
+          color: a.color,
+          saldoInicial: Value(a.saldoInicial),
+          activa: Value(a.activa),
+          orden: Value(a.orden),
+          esFavorito: Value(a.esFavorito),
+          descripcion: Value(a.descripcion),
+        ));
+      }
+
+      // Primera pasada sin parentId — ver nota de arriba.
+      for (final c in categories) {
+        await into(financeCategories).insert(FinanceCategoriesCompanion.insert(
+          id: c.id,
+          nombre: c.nombre,
+          icono: c.icono,
+          color: c.color,
+          tipo: c.tipo,
+          archivada: Value(c.archivada),
+        ));
+      }
+      for (final c in categories) {
+        if (c.parentId == null) continue;
+        await (update(financeCategories)..where((t) => t.id.equals(c.id)))
+            .write(FinanceCategoriesCompanion(parentId: Value(c.parentId)));
+      }
+
+      for (final r in reservations) {
+        await into(financeReservations).insert(FinanceReservationsCompanion.insert(
+          id: r['id'] as String,
+          accountId: Value(r['accountId'] as String?),
+          nombre: r['nombre'] as String,
+          monto: (r['monto'] as num).toDouble(),
+          creadaEn: r['creadaEn'] as String,
+          montoObjetivo: Value((r['montoObjetivo'] as num?)?.toDouble() ?? 0),
+          fechaLimite: Value(r['fechaLimite'] as String?),
+          estado: Value(r['estado'] as String? ?? 'activa'),
+          modalidad: Value(r['modalidad'] as String? ?? 'vinculada'),
+        ));
+      }
+
+      for (final t in transactions) {
+        await into(financeTransactions).insert(FinanceTransactionsCompanion.insert(
+          id: t.id,
+          accountId: t.accountId,
+          categoryId: t.categoryId,
+          tipo: t.tipo,
+          monto: t.monto,
+          fecha: t.fecha,
+          nota: Value(t.nota),
+          esRecurrente: Value(t.esRecurrente),
+          recurrenciaConfig: Value(t.recurrenciaConfig),
+          personaSitio: Value(t.personaSitio),
+          hora: Value(t.hora),
+          transferToAccountId: Value(t.transferToAccountId),
+          revisionNota: Value(t.revisionNota),
+          cargaPresupuestoCategoryId: Value(t.cargaPresupuestoCategoryId),
+          goalId: Value(t.goalId),
+        ));
+      }
+
+      for (final g in goalMovements) {
+        await into(financeGoalMovements).insert(FinanceGoalMovementsCompanion.insert(
+          id: g['id'] as String,
+          goalId: g['goalId'] as String,
+          tipo: g['tipo'] as String,
+          monto: (g['monto'] as num).toDouble(),
+          fecha: g['fecha'] as String,
+          saldoResultante: (g['saldoResultante'] as num).toDouble(),
+        ));
+      }
+
+      for (final t in templates) {
+        await into(financeTemplates).insert(FinanceTemplatesCompanion.insert(
+          id: t.id,
+          nombre: t.nombre,
+          libroId: Value(t.libroId),
+          categoryId: t.categoryId,
+          tipo: t.tipo,
+          monto: Value(t.monto),
+          personaSitio: Value(t.personaSitio),
+          nota: Value(t.nota),
+        ));
+      }
+
+      for (final p in places) {
+        await into(financePlaces).insert(FinancePlacesCompanion.insert(
+          id: p.id,
+          nombre: p.nombre,
+          usados: Value(p.usados),
+        ));
+      }
+
+      for (final b in budgets) {
+        await into(financeBudgets).insert(FinanceBudgetsCompanion.insert(
+          categoryId: b['categoryId'] as String,
+          anio: b['anio'] as int,
+          mes: b['mes'] as int,
+          montoLimite: (b['montoLimite'] as num).toDouble(),
+          autoRepetir: Value(b['autoRepetir'] as bool? ?? false),
+        ));
+      }
+    });
+  }
 
   // -------------------------------------------------------------------------
 

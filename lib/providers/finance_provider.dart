@@ -49,10 +49,17 @@ final allFinanceCategoriesProvider =
     FutureProvider<List<CatalogoCategoria>>((ref) async {
   final db = ref.watch(databaseProvider);
   final custom = await db.getFinanceCategories();
-  return [
+  // IDs del catálogo fijo: una categoría predeterminada puede tener fila
+  // propia en la tabla (categoria_selector_sheet.dart la "materializa" para
+  // satisfacer la FK de `parentId` al crearle una subcategoría) — esa fila
+  // nunca es una categoría nueva, es la misma categoría predeterminada ya
+  // representada en `todoCatalogo`. Sin este filtro aparecía duplicada: una
+  // instancia desde el catálogo fijo y otra desde esta fila materializada.
+  final idsCatalogoFijo = todoCatalogo.map((c) => c.id).toSet();
+  final todas = [
     ...todoCatalogo,
     for (final row in custom)
-      if (!row.archivada)
+      if (!row.archivada && !idsCatalogoFijo.contains(row.id))
         CatalogoCategoria.fromCustomRow(
           id: row.id,
           nombre: row.nombre,
@@ -62,6 +69,20 @@ final allFinanceCategoriesProvider =
           parentId: row.parentId,
         ),
   ];
+  // Orden alfabético en la fuente única — todo consumidor (selector de
+  // categorías, dropdown de padre en "nueva categoría", presupuestos) filtra
+  // esta lista sin reordenarla, así que ordenar acá una sola vez alcanza
+  // para que tanto las categorías padre como las subcategorías de cada una
+  // queden alfabéticas en cualquier pantalla. "Otros" es la única excepción
+  // explícitamente pedida: debe quedar siempre al final (aplica a gasto e
+  // ingreso, ya que su tipo es 'ambos'), nunca intercalada alfabéticamente.
+  todas.sort((a, b) {
+    final aOtros = a.id == 'cat_otros_padre';
+    final bOtros = b.id == 'cat_otros_padre';
+    if (aOtros != bOtros) return aOtros ? 1 : -1;
+    return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+  });
+  return todas;
 });
 
 // Lugares (autocomplete de lugar en transacción)

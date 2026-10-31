@@ -199,7 +199,10 @@ class _EditarPlantillaSheetState extends State<_EditarPlantillaSheet> {
                 ),
                 const SizedBox(height: 20),
 
-                // Tipo
+                // Tipo — solo gasto/ingreso: una plantilla se aplica a una
+                // sola cuenta con un toque, y una transferencia necesita
+                // elegir cuenta origen Y destino cada vez, así que no calza
+                // con el propósito de "registro predeterminado" de acá.
                 AppPillSelector<String>(
                   value: _tipo,
                   onChanged: (v) => setState(() {
@@ -209,21 +212,27 @@ class _EditarPlantillaSheetState extends State<_EditarPlantillaSheet> {
                   options: const [
                     PillOption(value: 'gasto', label: 'Gasto', color: Color(0xFFEF4444)),
                     PillOption(value: 'ingreso', label: 'Ingreso', color: Color(0xFF22C55E)),
-                    PillOption(value: 'transferencia', label: 'Transferencia', color: Color(0xFF3B82F6)),
                   ],
                 ),
                 const SizedBox(height: 20),
 
-                // Monto (opcional)
+                // Monto — sin él la plantilla no puede agregar el registro
+                // sola al tocarla (no hay con qué completarlo), así que deja
+                // de abrir el formulario y pasa a aplicarse directo.
                 TextFormField(
                   controller: _montoCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Monto (opcional)',
+                    labelText: 'Monto',
                     hintText: '0.00',
                     prefixIcon: Icon(Icons.attach_money),
                   ),
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  validator: (v) {
+                    final monto = double.tryParse((v ?? '').trim());
+                    if (monto == null || monto <= 0) return 'Monto requerido';
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 20),
 

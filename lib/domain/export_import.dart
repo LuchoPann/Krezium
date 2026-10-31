@@ -24,7 +24,7 @@ import '../data/models/credit.dart';
 ///
 /// Bump this whenever the backup shape changes, and extend [_migrateBackup]
 /// with a case that upgrades the *previous* version into the new one.
-const int kBackupFormatVersion = 5;
+const int kBackupFormatVersion = 6;
 
 /// The `format` marker identifying versioned (v2+) backups. Legacy (v1)
 /// backups predate this field entirely — they are just `{"credits": [...]}`
@@ -35,8 +35,15 @@ const String kBackupFormatMarker = 'kredit-backup';
 /// (pretty-printed with 2-space indent):
 /// `{"format": "kredit-backup", "version": 2, "exportedAt": ISO8601 UTC,
 /// "credits": [...] }`.
-Future<String> exportStateToJson(List<Credit> credits,
-    [List<CommercialQuota> quotas = const []]) async {
+Future<String> exportStateToJson(
+  List<Credit> credits, [
+  List<CommercialQuota> quotas = const [],
+  // Mapa armado por `AppDatabase.exportFinanceBackup()` — null (el default)
+  // en cualquier llamada que no pase el módulo Finanzas, para no obligar a
+  // los call sites que solo manejan Créditos a conocer ese tipo. Ausente del
+  // todo en el JSON cuando es null, nunca como `"finance": null`.
+  Map<String, dynamic>? financeData,
+]) async {
   final map = {
     'format': kBackupFormatMarker,
     'version': kBackupFormatVersion,
@@ -47,6 +54,7 @@ Future<String> exportStateToJson(List<Credit> credits,
       throw ArgumentError('Unknown credit subtype: ${c.runtimeType}');
     }).toList(),
     'commercialQuotas': quotas.map((q) => q.toJson()).toList(),
+    if (financeData != null) 'finance': financeData,
   };
   return compute(_encodeBackupJson, map);
 }
@@ -125,6 +133,16 @@ Map<String, dynamic> _migrateBackup(Map<String, dynamic> decoded) {
       version = 5;
       continue;
     }
+    if (version == 5) {
+      // v5 -> v6 agregó el bloque `finance` (cuentas, categorías,
+      // transacciones, presupuestos, metas, plantillas y lugares del módulo
+      // Finanzas) — ausente por completo en backups v5 y anteriores, porque
+      // ese módulo nunca se incluía en el respaldo. `restoreFinanceBackup`
+      // ya trata `finance: null` como "no tocar Finanzas", así que no hace
+      // falta inventar un valor acá — este branch solo documenta el bump.
+      version = 6;
+      continue;
+    }
     // Should be unreachable given the version check above, but avoid an
     // infinite loop if a future version is added to kBackupFormatVersion
     // without a matching branch here.
@@ -139,7 +157,11 @@ Map<String, dynamic> _migrateBackup(Map<String, dynamic> decoded) {
 class ImportedBackup {
   final List<Credit> credits;
   final List<CommercialQuota> quotas;
-  const ImportedBackup(this.credits, this.quotas);
+  // Null en un backup v5 o anterior (Finanzas no existía en el respaldo
+  // todavía) — `AppDatabase.restoreFinanceBackup` trata null como "no tocar
+  // Finanzas", nunca como "vaciarla".
+  final Map<String, dynamic>? finance;
+  const ImportedBackup(this.credits, this.quotas, [this.finance]);
 }
 
 /// Parses a backup JSON string into its credits and commercial quotas.
@@ -164,6 +186,7 @@ Future<ImportedBackup> importStateFromJson(String jsonStr) async {
     quotasJson
         .map((e) => CommercialQuota.fromJson(e as Map<String, dynamic>))
         .toList(),
+    migrated['finance'] as Map<String, dynamic>?,
   );
 }
 

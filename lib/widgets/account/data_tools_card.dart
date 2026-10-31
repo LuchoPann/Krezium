@@ -11,6 +11,8 @@ import '../../domain/date_utils.dart';
 import '../../domain/export_import.dart';
 import '../../providers/commercial_quotas_provider.dart';
 import '../../providers/credits_provider.dart';
+import '../../providers/database_provider.dart';
+import '../../providers/finance_provider.dart';
 import '../../providers/last_backup_provider.dart';
 import '../../services/backup_service.dart';
 import '../app_pill_selector.dart';
@@ -105,7 +107,8 @@ class _DataToolsCardState extends ConsumerState<DataToolsCard> {
     try {
       final credits = ref.read(creditsProvider).value ?? [];
       final quotas = ref.read(commercialQuotasProvider).value ?? [];
-      final json = await exportStateToJson(credits, quotas);
+      final financeData = await ref.read(databaseProvider).exportFinanceBackup();
+      final json = await exportStateToJson(credits, quotas, financeData);
       File? savedFile = await BackupService.saveBackup(json, newFile: true);
       if (savedFile != null) {
         await ref.read(lastBackupProvider.notifier).markBackedUpNow();
@@ -182,6 +185,22 @@ class _DataToolsCardState extends ConsumerState<DataToolsCard> {
               imported.credits,
               newQuotas: imported.quotas,
             );
+        // `imported.finance` es null en un backup v5 o anterior (Finanzas no
+        // se respaldaba todavía) — restoreFinanceBackup ya trata null como
+        // "no tocar Finanzas", así que no hace falta un `if` acá.
+        await ref.read(databaseProvider).restoreFinanceBackup(imported.finance);
+        // Todos FutureProvider: no reaccionan solos a que la DB cambió por
+        // debajo — sin esto, las pantallas de Finanzas seguían mostrando los
+        // datos de antes de importar hasta reiniciar la app.
+        ref.invalidate(financeAccountsProvider);
+        ref.invalidate(allFinanceCategoriesProvider);
+        ref.invalidate(financeTransactionsProvider);
+        ref.invalidate(financePlacesProvider);
+        ref.invalidate(financeTemplatesByTipoProvider);
+        ref.invalidate(allFinanceReservationsProvider);
+        ref.invalidate(allFinanceAccountBalancesProvider);
+        ref.invalidate(financeAccountBalanceProvider);
+        ref.invalidate(finanzasLibroTxProvider);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Datos importados correctamente')),

@@ -232,10 +232,17 @@ class _CategoriaSelectorSheetState
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (padre.esPersonalizada)
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline),
-                                      tooltip: 'Eliminar categoría',
-                                      onPressed: () => _confirmarEliminarCategoria(padre),
+                                    SizedBox(
+                                      width: 36,
+                                      height: 36,
+                                      child: IconButton(
+                                        padding: EdgeInsets.zero,
+                                        iconSize: AppIconSize.small,
+                                        visualDensity: VisualDensity.compact,
+                                        icon: const Icon(Icons.delete_outline),
+                                        tooltip: 'Eliminar categoría',
+                                        onPressed: () => _confirmarEliminarCategoria(padre),
+                                      ),
                                     ),
                                   if (hijos.isNotEmpty)
                                     Icon(
@@ -272,11 +279,28 @@ class _CategoriaSelectorSheetState
                                               color: _colorPorTipo(hijo.tipo),
                                             ),
                                             title: Text(hijo.nombre),
+                                            // El tamaño de toque por defecto de
+                                            // IconButton (48x48) estiraba el
+                                            // ListTile de las subcategorías
+                                            // personalizadas por encima del de
+                                            // las demás — se ve como un
+                                            // espaciado extra solo en esas
+                                            // filas. Acotando el botón a un
+                                            // tamaño fijo, el ListTile vuelve
+                                            // a medir lo mismo tenga o no el
+                                            // botón de eliminar.
                                             trailing: hijo.esPersonalizada
-                                                ? IconButton(
-                                                    icon: const Icon(Icons.delete_outline),
-                                                    tooltip: 'Eliminar categoría',
-                                                    onPressed: () => _confirmarEliminarCategoria(hijo),
+                                                ? SizedBox(
+                                                    width: 36,
+                                                    height: 36,
+                                                    child: IconButton(
+                                                      padding: EdgeInsets.zero,
+                                                      iconSize: AppIconSize.small,
+                                                      visualDensity: VisualDensity.compact,
+                                                      icon: const Icon(Icons.delete_outline),
+                                                      tooltip: 'Eliminar categoría',
+                                                      onPressed: () => _confirmarEliminarCategoria(hijo),
+                                                    ),
                                                   )
                                                 : null,
                                             onTap: () {
@@ -354,30 +378,67 @@ class _NuevaCategoriaSheetState extends ConsumerState<_NuevaCategoriaSheet> {
     if (nombre.isEmpty) return;
     setState(() => _guardando = true);
 
-    final db = ref.read(databaseProvider);
-    final id = const Uuid().v4();
-    final colorHex = _colorPorTipo(_tipo).toARGB32().toRadixString(16).substring(2).toUpperCase();
-    await db.upsertFinanceCategory(FinanceCategoriesCompanion(
-      id: Value(id),
-      nombre: Value(nombre),
-      icono: Value(_iconoKey),
-      color: Value('#$colorHex'),
-      tipo: Value(_tipo),
-      archivada: const Value(false),
-      parentId: Value(_parentId),
-    ));
+    try {
+      final db = ref.read(databaseProvider);
 
-    // Retornar como CatalogoCategoria sintético para selección inmediata
-    final cat = CatalogoCategoria(
-      id: id,
-      nombre: nombre,
-      icono: iconFromKey(_iconoKey),
-      color: _colorPorTipo(_tipo),
-      tipo: _tipo,
-      iconoKey: _iconoKey,
-      parentId: _parentId,
-    );
-    if (mounted) Navigator.of(context).pop(cat);
+      // `parentId` tiene FK hacia FinanceCategories.id — pero las categorías
+      // padre predeterminadas (catalogoCategoriaPadres) viven solo en
+      // memoria, nunca como fila en esa tabla. Elegir una de ellas como
+      // padre de una subcategoría nueva violaba la FK en el insert de abajo:
+      // la excepción quedaba sin capturar y el spinner se congelaba para
+      // siempre (_guardando nunca volvía a false). Acá se "materializa" esa
+      // categoría predeterminada como fila real antes de insertar la hija,
+      // para que la FK quede satisfecha.
+      final parentId = _parentId;
+      if (parentId != null) {
+        final todas = ref.read(allFinanceCategoriesProvider).valueOrNull ?? const <CatalogoCategoria>[];
+        final padre = todas.where((c) => c.id == parentId).firstOrNull;
+        if (padre != null && !padre.esPersonalizada) {
+          final padreColorHex =
+              padre.color.toARGB32().toRadixString(16).substring(2).toUpperCase();
+          await db.upsertFinanceCategory(FinanceCategoriesCompanion(
+            id: Value(padre.id),
+            nombre: Value(padre.nombre),
+            icono: Value(padre.iconoKey),
+            color: Value('#$padreColorHex'),
+            tipo: Value(padre.tipo),
+            archivada: const Value(false),
+            parentId: const Value(null),
+          ));
+        }
+      }
+
+      final id = const Uuid().v4();
+      final colorHex = _colorPorTipo(_tipo).toARGB32().toRadixString(16).substring(2).toUpperCase();
+      await db.upsertFinanceCategory(FinanceCategoriesCompanion(
+        id: Value(id),
+        nombre: Value(nombre),
+        icono: Value(_iconoKey),
+        color: Value('#$colorHex'),
+        tipo: Value(_tipo),
+        archivada: const Value(false),
+        parentId: Value(_parentId),
+      ));
+
+      // Retornar como CatalogoCategoria sintético para selección inmediata
+      final cat = CatalogoCategoria(
+        id: id,
+        nombre: nombre,
+        icono: iconFromKey(_iconoKey),
+        color: _colorPorTipo(_tipo),
+        tipo: _tipo,
+        iconoKey: _iconoKey,
+        parentId: _parentId,
+      );
+      if (mounted) Navigator.of(context).pop(cat);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _guardando = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo crear la categoría: $e')),
+        );
+      }
+    }
   }
 
   @override
