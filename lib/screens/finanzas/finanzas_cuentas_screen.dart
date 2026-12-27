@@ -15,6 +15,7 @@ import 'package:krezium/screens/finanzas/nueva_transaccion_sheet.dart';
 import 'package:krezium/theme/app_theme.dart';
 import 'package:krezium/utils/credit_display_utils.dart';
 import 'package:krezium/widgets/krezium_logo.dart';
+import 'package:krezium/widgets/finance_error_state.dart';
 import 'package:uuid/uuid.dart';
 
 String _fmt(double v) =>
@@ -249,7 +250,9 @@ class _FinanzasCuentasScreenState extends ConsumerState<FinanzasCuentasScreen> {
     return Scaffold(
       body: asyncLibros.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (_, __) => FinanceErrorState(
+          onRetry: () => ref.invalidate(financeAccountsProvider),
+        ),
         data: (rows) {
           if (rows.isEmpty) {
             return _EmptyState(
@@ -375,6 +378,8 @@ class _GlobalHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     double balance = 0;
+    double disponible = 0;
+    double reservado = 0;
     bool loading = false;
 
     // Una sola consulta batcheada para todas las cuentas, en vez de un
@@ -383,7 +388,11 @@ class _GlobalHeader extends ConsumerWidget {
     for (final libro in libros) {
       final balanceAsync = balancesAsync.whenData((m) => m[libro.id]);
       balanceAsync.when(
-        data: (b) => balance += b?.saldo ?? 0,
+        data: (b) {
+          balance += b?.saldo ?? 0;
+          disponible += b?.disponibleEstimado ?? 0;
+          reservado += b?.reservado ?? 0;
+        },
         loading: () => loading = true,
         error: (e, st) {},
       );
@@ -496,6 +505,24 @@ class _GlobalHeader extends ConsumerWidget {
             const SizedBox(height: AppSpacing.section),
             Row(
               children: [
+                Expanded(
+                  child: _GlobalMetric(
+                    label: 'Disponible estimado',
+                    value: formatCOP(disponible),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _GlobalMetric(
+                    label: 'Reservado en metas',
+                    value: formatCOP(reservado),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.section),
+            Row(
+              children: [
                 Text(
                   '${libros.length} ${libros.length == 1 ? 'registro' : 'registros'}',
                   style: TextStyle(
@@ -505,19 +532,20 @@ class _GlobalHeader extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
-                GestureDetector(
-                  onTap: onVerArchivados,
-                  behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      'Archivados',
-                      style: TextStyle(
-                        fontSize: AppTextSize.caption,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textTertiary,
-                        decoration: TextDecoration.underline,
-                      ),
+                TextButton(
+                  onPressed: onVerArchivados,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Archivados',
+                    style: TextStyle(
+                      fontSize: AppTextSize.caption,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textTertiary,
+                      decoration: TextDecoration.underline,
                     ),
                   ),
                 ),
@@ -526,6 +554,43 @@ class _GlobalHeader extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _GlobalMetric extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _GlobalMetric({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppThemeColors>()!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: AppTextSize.heading,
+            fontWeight: FontWeight.w700,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label.toUpperCase(),
+          style: TextStyle(
+            fontSize: AppTextSize.caption,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+            color: colors.textTertiary,
+          ),
+        ),
+      ],
     );
   }
 }

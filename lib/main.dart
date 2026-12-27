@@ -155,6 +155,7 @@ class RootScaffold extends ConsumerStatefulWidget {
 class _RootScaffoldState extends ConsumerState<RootScaffold> {
   final Set<int> _visitedCreditos = {0};
   final Set<int> _visitedFinanzas = {0};
+  bool _preferredEntornoReady = false;
 
   // Cambio de módulo: sin overlay ni logo tapando pantalla — el estado
   // cambia al toque y la transición visual la hace _FadeThroughLayer sobre
@@ -205,7 +206,22 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> {
     if (_listenersRegistered) return;
     _listenersRegistered = true;
     ref.listen(navigationIndexProvider, (_, next) {
-      // Legacy listener kept for external navigation calls
+      final entorno = ref.read(entornoProvider);
+      final tabProvider = entorno == Entorno.creditos
+          ? creditosTabProvider
+          : finanzasTabProvider;
+      if (next == AppNavTab.account) {
+        ref.read(tabProvider.notifier).state = 3;
+      } else if (next >= 0 && next <= 2) {
+        setState(() {
+          if (entorno == Entorno.creditos) {
+            _visitedCreditos.add(next);
+          } else {
+            _visitedFinanzas.add(next);
+          }
+        });
+        ref.read(tabProvider.notifier).state = next;
+      }
     });
     // Single creditsProvider listener: syncs both notifications AND the
     // home-screen widget so there is no double-subscription.
@@ -281,9 +297,11 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> {
   }
 
   Future<void> _loadPreferredEntorno() async {
-    final entorno = await loadPreferredEntorno();
-    if (mounted) {
-      ref.read(entornoProvider.notifier).state = entorno;
+    try {
+      final entorno = await loadPreferredEntorno();
+      if (mounted) ref.read(entornoProvider.notifier).state = entorno;
+    } finally {
+      if (mounted) setState(() => _preferredEntornoReady = true);
     }
   }
 
@@ -326,6 +344,11 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> {
   @override
   Widget build(BuildContext context) {
     _registerListenersOnce();
+    if (!_preferredEntornoReady) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
     final entorno = ref.watch(entornoProvider);
     final creditosTab = ref.watch(creditosTabProvider);
     final finanzasTab = ref.watch(finanzasTabProvider);
@@ -436,14 +459,18 @@ class _RootScaffoldState extends ConsumerState<RootScaffold> {
     // quedaban en el tono fijo que trae ThemeData.dark()/light() por
     // defecto) — así el botón central sí sigue el color personalizado, y el
     // ícono adentro usa el contraste ya calculado para ese acento.
-    final switchIcon = Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: cs.primary,
+    final switchIcon = Semantics(
+      label: isCreditos ? 'Cambiar a Finanzas' : 'Cambiar a Créditos',
+      button: true,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: cs.primary,
+        ),
+        child: Icon(switchIconData, color: cs.onPrimary, size: 22),
       ),
-      child: Icon(switchIconData, color: cs.onPrimary, size: 22),
     );
 
     return NavigationBarTheme(

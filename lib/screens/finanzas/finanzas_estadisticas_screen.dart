@@ -16,6 +16,7 @@ import 'package:krezium/screens/finanzas/finanzas_libro_transacciones_screen.dar
 import 'package:krezium/screens/finanzas/finanzas_planificacion_screen.dart';
 import 'package:krezium/theme/app_theme.dart';
 import 'package:krezium/utils/credit_display_utils.dart';
+import 'package:krezium/widgets/finance_error_state.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 // ─── Color helpers ─────────────────────────────────────────────────────────────
@@ -369,7 +370,9 @@ class _FinanzasEstadisticasScreenState
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
-            return Center(child: Text('Error: ${snap.error}'));
+            return FinanceErrorState(
+              onRetry: () => setState(_reloadTx),
+            );
           }
           final allTxs = snap.data ?? [];
 

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../main.dart' show RootScaffold;
 import '../../providers/notification_settings_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import 'entorno_selection_screen.dart';
@@ -23,11 +22,7 @@ class WelcomeScreen extends ConsumerWidget {
     ref.read(onboardingProvider.notifier).markShown();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => EntornoSelectionScreen(
-          onSelected: () => Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const RootScaffold()),
-          ),
-        ),
+        builder: (_) => const EntornoSelectionScreen(),
       ),
     );
   }

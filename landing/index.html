@@ -152,6 +152,147 @@ nav {
 }
 .h-stat-label { font-size: .78rem; color: var(--fg-2); margin-top: 4px; }
 
+/* ── CÓMO FUNCIONA ────────────────────────────────────────── */
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-top: 36px;
+}
+.how-step {
+  background: var(--bg);
+  padding: 28px 24px 26px;
+  display: flex; flex-direction: column; gap: 10px;
+  transition: background .15s;
+}
+.how-step:hover { background: var(--bg-card); }
+.how-step-num {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: .6rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--fg-3);
+}
+.how-step-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.05rem; font-weight: 800;
+  letter-spacing: -0.022em; line-height: 1.2;
+}
+.how-step-desc {
+  font-size: .865rem; color: var(--fg-2); line-height: 1.65;
+}
+.how-step-tag {
+  margin-top: auto; padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: .72rem; color: var(--fg-3);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600; letter-spacing: .04em;
+}
+.how-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-top: 36px;
+}
+.how-module {
+  background: var(--bg);
+  padding: 28px 24px 26px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: background .15s;
+}
+.how-module:hover { background: var(--bg-card); }
+.how-module-label {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: .6rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--fg-3);
+}
+.how-module-icon {
+  width: 36px; height: 36px;
+  border: 1px solid var(--border-a);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--fg-2);
+}
+.how-module-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.15rem; font-weight: 800;
+  letter-spacing: -0.025em; line-height: 1.1;
+}
+.how-module-desc {
+  font-size: .875rem; color: var(--fg-2); line-height: 1.65;
+}
+.how-feature-list {
+  list-style: none;
+  display: flex; flex-direction: column; gap: 6px;
+  margin-top: auto; padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.how-feature-list li {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: .82rem; color: var(--fg-2); line-height: 1.5;
+}
+.how-feature-list li::before {
+  content: '—';
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  color: var(--fg-3);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.how-flow {
+  margin-top: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.how-flow-row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border);
+}
+.how-flow-row:last-child { border-bottom: none; }
+.how-flow-step {
+  padding: 20px 24px;
+  display: flex; align-items: flex-start; gap: 16px;
+  flex: 1;
+  background: var(--bg);
+  transition: background .15s;
+}
+.how-flow-step:hover { background: var(--bg-card); }
+.how-flow-num {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: .65rem; font-weight: 700;
+  letter-spacing: .1em; color: var(--fg-3);
+  padding-top: 2px; flex-shrink: 0;
+}
+.how-flow-body { display: flex; flex-direction: column; gap: 4px; }
+.how-flow-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: .9rem; font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.how-flow-desc { font-size: .84rem; color: var(--fg-2); line-height: 1.6; }
+.how-flow-arrow {
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 16px;
+  color: var(--fg-3); border-left: 1px solid var(--border);
+  background: var(--bg); flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  .how-steps { grid-template-columns: 1fr; }
+  .how-module-grid { grid-template-columns: 1fr; }
+  .how-flow-row { flex-direction: column; }
+  .how-flow-arrow { display: none; }
+}
+
 /* ── MARQUEE ──────────────────────────────────────────────── */
 .marquee-wrap {
   border-top: 1px solid var(--border);
@@ -440,11 +581,11 @@ footer {
   <div class="nav-inner">
     <a href="#" class="nav-logo" aria-label="Krezium"><img src="assets/KREZIUM_COMP.svg" alt="Krezium"></a>
     <div class="nav-right">
-      <a href="#creditos" class="nav-link">Créditos</a>
-      <a href="#finanzas" class="nav-link">Finanzas</a>
-      <a href="#por-que" class="nav-link">Por qué Krezium</a>
-      <a href="#simulador" class="nav-link">Simulador</a>
-      <a href="#privacidad" class="nav-link">Privacidad</a>
+      <a href="#creditos"      class="nav-link">Créditos</a>
+      <a href="#finanzas"      class="nav-link">Finanzas</a>
+      <a href="#como-funciona" class="nav-link">Cómo funciona</a>
+      <a href="#simulador"     class="nav-link">Simulador</a>
+      <a href="#privacidad"    class="nav-link">Privacidad</a>
       <a href="#descarga" class="btn-pill">Descargar</a>
     </div>
   </div>
@@ -461,7 +602,7 @@ footer {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Descargar gratis
         </a>
-        <a href="#creditos" class="btn-ghost">Cómo funciona <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></a>
+        <a href="#como-funciona" class="btn-ghost">Cómo funciona <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></a>
       </div>
       <div class="hero-stats">
         <div class="h-stat"><div class="h-stat-num">2</div><div class="h-stat-label">módulos: Créditos y Finanzas</div></div>
@@ -592,6 +733,170 @@ footer {
         <div class="why-desc">Avalanche o Snowball: Krezium analiza tu portafolio real y recomienda cuál estrategia te libera antes y con menos intereses. Compara estrategias, define metas de pago y ve en qué gastas cada mes.</div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ═══ COMO FUNCIONA KREZIUM ══════════════════════════════ -->
+<section id="como-funciona" style="border-top:1px solid var(--border);">
+  <div class="wrap">
+    <div class="s-eyebrow">Manual de uso</div>
+    <h2 class="s-title">Cómo funciona<br>Krezium</h2>
+    <p class="s-sub">Una app diseñada para ser usada sin tutoriales. Esta es la guía completa de todo lo que puedes hacer.</p>
+
+    <!-- FLUJO DE PRIMEROS PASOS -->
+    <div class="how-flow" style="margin-top:36px;">
+
+      <div class="how-flow-row">
+        <div class="how-flow-step">
+          <div class="how-flow-num">01</div>
+          <div class="how-flow-body">
+            <div class="how-flow-title">Abre la app — sin cuenta, sin registro</div>
+            <div class="how-flow-desc">La primera vez aparece la pantalla de bienvenida. No se te pide correo ni contraseña. Elige si empezar en el módulo <strong>Créditos</strong> o en <strong>Finanzas</strong> — puedes cambiar entre ellos en cualquier momento con el botón central del menú inferior.</div>
+          </div>
+        </div>
+        <div class="how-flow-arrow" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="how-flow-step">
+          <div class="how-flow-num">02</div>
+          <div class="how-flow-body">
+            <div class="how-flow-title">Registra tu primer crédito</div>
+            <div class="how-flow-desc">Toca el botón <strong>+</strong> y elige el tipo: <em>Tarjeta de crédito</em> (crédito revolving con fecha de corte) o <em>Cupo de tienda</em> (compras a cuotas en almacenes y apps). Ingresa el nombre de la entidad, el monto, la tasa y las condiciones. Krezium genera el cronograma completo al instante.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-flow-row">
+        <div class="how-flow-step">
+          <div class="how-flow-num">03</div>
+          <div class="how-flow-body">
+            <div class="how-flow-title">Registra cada movimiento a mano</div>
+            <div class="how-flow-desc">Krezium no se conecta a ningún banco. Tú ingresas cada compra, pago o abono. Para tarjetas: registra cargos (compras) y pagos contra el saldo. Para cupos: confirma o ajusta cada cuota cuando la pagas. Este control manual garantiza que los datos son exactamente los tuyos — nada más.</div>
+          </div>
+        </div>
+        <div class="how-flow-arrow" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="how-flow-step">
+          <div class="how-flow-num">04</div>
+          <div class="how-flow-body">
+            <div class="how-flow-title">Consulta el Dashboard en cualquier momento</div>
+            <div class="how-flow-desc">La pantalla de <strong>Inicio</strong> muestra en un vistazo: deuda total, interés mensual estimado, créditos activos y los próximos vencimientos ordenados por urgencia. Sabes exactamente qué pagar primero sin abrir cinco apps de banco.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="how-flow-row">
+        <div class="how-flow-step">
+          <div class="how-flow-num">05</div>
+          <div class="how-flow-body">
+            <div class="how-flow-title">Activa recordatorios locales</div>
+            <div class="how-flow-desc">Configura cuántos días antes quieres ser avisado de cada corte o vencimiento. Las notificaciones funcionan completamente offline — se programan en el dispositivo y llegan aunque no tengas datos ni WiFi. Configura una hora de aviso y si quieres alertas diarias en los días previos.</div>
+          </div>
+        </div>
+        <div class="how-flow-arrow" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+        <div class="how-flow-step">
+          <div class="how-flow-num">06</div>
+          <div class="how-flow-body">
+            <div class="how-flow-title">Haz un respaldo cuando quieras</div>
+            <div class="how-flow-desc">Desde <strong>Cuenta → Herramientas de datos</strong> exporta todo en un archivo JSON a la carpeta <code>Krezium/backups/</code> de tu teléfono. Puedes importarlo en otro dispositivo o en una nueva instalación. Sin nube, sin suscripción — tus datos son tuyos.</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /how-flow -->
+
+    <!-- MÓDULOS DETALLADOS -->
+    <div style="margin-top: 48px;">
+      <div class="s-eyebrow" style="margin-bottom:10px;">Los dos módulos</div>
+      <h3 style="font-size:clamp(1.1rem,2.2vw,1.6rem);letter-spacing:-0.025em;margin-bottom:10px;">Créditos y Finanzas: cada uno con su propia lógica</h3>
+      <p class="s-sub">Cambia entre módulos con el botón central del menú — tus datos de cada uno se mantienen separados y siempre disponibles.</p>
+    </div>
+
+    <div class="how-module-grid">
+
+      <!-- MÓDULO CRÉDITOS -->
+      <div class="how-module">
+        <div class="how-module-label">Módulo 01</div>
+        <div class="how-module-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+        <div class="how-module-name">Créditos</div>
+        <div class="how-module-desc">Gestión de tarjetas de crédito y cupos de tienda. Krezium calcula automáticamente el cronograma de cuotas usando amortización francesa, el interés diario según la tasa que ingreses (E.A., E.M. o N.M.V.) y el impacto real de cada abono extra.</div>
+        <ul class="how-feature-list">
+          <li><strong>Dashboard de urgencia:</strong> tus próximos vencimientos ordenados por cuál es más urgente pagar hoy, con días restantes y monto exacto.</li>
+          <li><strong>Tarjetas de crédito:</strong> ciclos de facturación con fecha de corte y fecha límite de pago. Krezium calcula cuándo cierra el próximo extracto, cuánto se factura y la cuota mínima estimada (10% del saldo, estándar Colombia).</li>
+          <li><strong>Cupos de tienda y préstamos:</strong> cronograma cuota por cuota con principal e interés desglosados. Registra abonos extra y elige si reduce plazo o reduce cuota — Krezium recalcula el cronograma y te muestra cuántas cuotas ahorras y cuánto menos pagas en intereses.</li>
+          <li><strong>Detalle del crédito:</strong> pestañas de Resumen, Cronograma, Pagos y Notas. Historial de pagos realizados, registro de cambios de tasa y notas libres adjuntas al crédito.</li>
+          <li><strong>Plan de ataque a la deuda:</strong> simula pagar un monto extra mensual con las estrategias Avalanche (mayor tasa primero) y Snowball (menor saldo primero). Krezium compara las tres opciones (solo mínimos, Snowball, Avalanche) y recomienda la más conveniente según tu perfil de deuda.</li>
+          <li><strong>Simulador financiero:</strong> calcula el impacto de una compra nueva o un abono antes de ejecutarlo — cuánto tiempo más vas a tardar, cuánto más pagas en intereses.</li>
+          <li><strong>Comparación de créditos:</strong> ve de un vistazo cuál de tus deudas es la más cara, cuál tiene más cuotas pendientes y cómo se compara la deuda de cada entidad.</li>
+          <li><strong>Estadísticas avanzadas:</strong> proyección mes a mes de la deuda total los próximos 6 meses, distribución por entidad, fecha estimada de liquidación de cada crédito y alertas de riesgo (mora inminente, interés alto, etc.).</li>
+        </ul>
+      </div>
+
+      <!-- MÓDULO FINANZAS -->
+      <div class="how-module">
+        <div class="how-module-label">Módulo 02</div>
+        <div class="how-module-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 4v6"/></svg>
+        </div>
+        <div class="how-module-name">Finanzas</div>
+        <div class="how-module-desc">Registro y planificación del día a día: ingresos, gastos, transferencias entre cuentas propias, presupuestos por categoría y metas de ahorro. Toda la lógica vive en el teléfono — sin sincronización.</div>
+        <ul class="how-feature-list">
+          <li><strong>Registros (cuentas):</strong> crea tantos registros como necesites — efectivo, cuenta bancaria, billetera digital, sobres. Cada uno lleva su propio saldo y libro de transacciones. Busca por texto cualquier movimiento.</li>
+          <li><strong>Transacciones:</strong> ingresa ingresos, gastos y transferencias entre tus propios registros. Asigna categoría y subcategoría (más de 80 categorías financieras disponibles), fecha y nota libre. Las transferencias nunca cuentan como gasto en las estadísticas.</li>
+          <li><strong>Presupuestos:</strong> define un límite mensual por categoría. Krezium compara en tiempo real el gasto acumulado del mes contra el límite, te avisa cuando estás cerca (80%) y cuando lo superas (100%). Sugiere un límite basado en la mediana de tus últimos 3 meses de gasto real en esa categoría.</li>
+          <li><strong>Metas de ahorro:</strong> crea una meta con nombre, objetivo en pesos y fecha límite opcional. Registra aportes y retiros — Krezium calcula cuánto te falta, cuánto aportar por mes para llegar a tiempo y te muestra el progreso visual. Las metas pueden reservar dinero de un registro específico o de forma virtual.</li>
+          <li><strong>Estadísticas de finanzas:</strong> desglose de gastos por categoría en el mes, comparación con el mes anterior, tasa de ahorro (ingresos - gastos / ingresos), y distribución de en qué se fue la plata. Nunca te dice qué gastar — solo te muestra lo que ya pasó.</li>
+        </ul>
+      </div>
+
+    </div><!-- /how-module-grid -->
+
+    <!-- OPCIONES DE PERSONALIZACIÓN -->
+    <div style="margin-top:48px;">
+      <div class="s-eyebrow" style="margin-bottom:10px;">Cuenta y ajustes</div>
+      <h3 style="font-size:clamp(1.1rem,2.2vw,1.6rem);letter-spacing:-0.025em;margin-bottom:10px;">Tu app, a tu gusto</h3>
+      <p class="s-sub">Todo se configura desde la pestaña <strong>Cuenta</strong>. Sin acceso a internet para ninguna de estas opciones.</p>
+    </div>
+
+    <div class="how-steps">
+      <div class="how-step">
+        <div class="how-step-num">Apariencia</div>
+        <div class="how-step-title">Tema y color de acento</div>
+        <div class="how-step-desc">Elige entre tema oscuro, claro o automático (según el sistema). Selecciona uno de 14 colores de acento para personalizar botones, íconos y elementos activos. También puedes cambiar el tono de fondo entre variantes de gris oscuro o negro puro.</div>
+        <div class="how-step-tag">14 colores · 3 modos de tema</div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">Seguridad</div>
+        <div class="how-step-title">Bloqueo biométrico</div>
+        <div class="how-step-desc">Activa un PIN o huella digital / Face ID desde <em>Configurar bloqueo</em>. Una vez activo, Krezium muestra una pantalla de bloqueo cada vez que se abre o vuelve al primer plano. El bloqueo es local — ninguna credencial sale del teléfono.</div>
+        <div class="how-step-tag">Huella · Face ID · PIN numérico</div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">Datos</div>
+        <div class="how-step-title">Exportar e importar</div>
+        <div class="how-step-desc">Exporta todos tus créditos en un archivo JSON a la carpeta <code>Krezium/backups/</code> de tu almacenamiento externo. Puedes configurar una ruta de destino personalizada. Importa el mismo archivo para restaurar todos tus datos en un dispositivo nuevo o tras un restablecimiento de fábrica.</div>
+        <div class="how-step-tag">JSON · sin nube · sin límite de backups</div>
+      </div>
+    </div><!-- /how-steps -->
+
+    <!-- NOTA SOBRE LA FILOSOFÍA DE USO -->
+    <div style="margin-top:32px; padding:24px; border:1px solid var(--border); border-radius:var(--r); background:var(--bg-2);">
+      <div style="display:flex;align-items:flex-start;gap:14px;">
+        <div style="width:32px;height:32px;border:1px solid var(--border-a);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--fg-2);flex-shrink:0;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:.85rem;font-weight:700;margin-bottom:5px;">Gestión 100% manual — por decisión, no por limitación</div>
+          <div style="font-size:.84rem;color:var(--fg-2);line-height:1.65;">Krezium nunca se conecta a tu banco ni lee tus extractos. No pide permisos de lectura bancaria ni credenciales. Tú ingresas cada movimiento — eso significa que los datos son exactamente lo que tú pusiste, sin errores de sincronización, sin dependencia de APIs de terceros que pueden fallar o cambiar, y sin ningún riesgo de filtración de credenciales. El control es tuyo desde el primer toque.</div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </section>
 
